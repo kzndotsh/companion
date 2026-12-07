@@ -45,8 +45,9 @@ def build_request(
     memory card and the notes in `card`, the system block; replays of turns recorded before that
     still carry their old volatile text.
 
-    The prefix and every earlier message stay byte-identical turn to turn, so the cache holds
-    for as long as the card does not change.
+    The prefix stays byte-identical turn to turn. The history's cache holds only while the card
+    does not change and the history starts on the same message, which stops once it is longer
+    than its limit and slides (issue 189).
     """
     content = f"{volatile.rstrip()}\n\n{user_turn}" if volatile.strip() else user_turn
     return TalkerRequest(prefix=prefix, messages=(*history, Message("user", content)), card=card)

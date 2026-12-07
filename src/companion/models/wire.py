@@ -31,7 +31,8 @@ def string(value: object, default: str = "") -> str:
 
 def system_blocks(request: TalkerRequest) -> list[dict[str, object]]:
     """The persona, cached, then the memory card. The card changes from turn to turn, so it comes
-    last and carries no breakpoint of its own."""
+    after the persona and carries no breakpoint of its own. It still comes before every message,
+    so a changed card also misses the history's breakpoint (issue 189)."""
     blocks: list[dict[str, object]] = [
         {"type": "text", "text": request.prefix.system, "cache_control": {"type": "ephemeral"}}
     ]
@@ -43,8 +44,11 @@ def system_blocks(request: TalkerRequest) -> list[dict[str, object]]:
 def messages_with_breakpoint(request: TalkerRequest) -> list[dict[str, object]]:
     """Wire messages, with a cache breakpoint on the last message before the new user turn.
 
-    Everything up to and including that message is byte-identical from turn to turn, so the
-    provider can cache the whole growing history once it passes its minimum length.
+    The provider caches by exact prefix: the system blocks, then the messages. This breakpoint is
+    read back only when everything before it matches the last turn's bytes, which needs both an
+    unchanged card (the clock line alone changes every minute) and a history that starts on the
+    same message (it is the last `HISTORY_LIMIT` messages, so past that it slides by one each
+    turn). On most live turns neither holds: the breakpoint is written and not read (issue 189).
     """
     out: list[dict[str, object]] = []
     breakpoint_at = len(request.messages) - 2
