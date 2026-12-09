@@ -54,6 +54,15 @@ def test_the_report_names_today_and_the_week(tmp_path: Path) -> None:
     assert "talker" in out
 
 
+def test_spend_older_than_a_week_still_shows_in_all(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    store.close()
+    out = spend_cli.run(tmp_path / "rel.sqlite", str(REL), now=T0 + timedelta(days=30))
+    assert "today: nothing" in out
+    assert "last 7 days: nothing" in out
+    assert "all time: $0.0064 over 4 calls" in out
+
+
 def test_an_empty_ledger_says_so(tmp_path: Path) -> None:
     Store(tmp_path / "rel.sqlite").close()
     out = spend_cli.run(tmp_path / "rel.sqlite", str(REL))
